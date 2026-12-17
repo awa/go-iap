@@ -43,7 +43,8 @@ func TestGetCustomerGroups(t *testing.T) {
 					{"productId": "example.productId.one", "role": "ADMIN"},
 					{"productId": "example.productId.two", "role": "NONE"}
 				]
-			}
+			},
+			{"groupId":"900000000000000001","groupType":"CONSUMER"}
 		]
 	}`
 	var req *http.Request
@@ -70,6 +71,7 @@ func TestGetCustomerGroups(t *testing.T) {
 					{ProductId: "example.productId.two", Role: RoleNone},
 				},
 			},
+			{GroupId: "900000000000000001", GroupType: GroupTypeConsumer},
 		},
 	}
 	if !reflect.DeepEqual(rsp, want) {

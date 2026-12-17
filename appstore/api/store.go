@@ -126,7 +126,7 @@ type (
 	}
 
 	// SeatManager manages seats of subscriptions with developer-hosted invitations.
-	// Apple currently supports these endpoints only in Sandbox.
+	// Use NewStoreClient with Sandbox enabled for Sandbox writes.
 	SeatManager interface {
 		GetSeatInfo(ctx context.Context, originalTransactionId string) (*GetSeatInfoResponse, error)
 		ClaimSeat(ctx context.Context, originalTransactionId string, body ClaimSeatRequest) (*ClaimSeatResponse, error)

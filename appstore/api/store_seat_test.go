@@ -9,6 +9,7 @@ import (
 	"net/http/httptest"
 	"reflect"
 	"strings"
+	"sync/atomic"
 	"testing"
 )
 
@@ -217,37 +218,54 @@ func TestSeatEndpointEscapesPathParameters(t *testing.T) {
 	}
 }
 
-func TestFallbackSeatEndpointsUseSandboxOnce(t *testing.T) {
-	t.Parallel()
-	for _, op := range seatOperations() {
-		t.Run(op.name, func(t *testing.T) {
-			for _, status := range []int{200, 401} {
-				t.Run(http.StatusText(status), func(t *testing.T) {
-					calls := 0
-					srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-						calls++
-						w.WriteHeader(status)
-						if status == 200 {
-							_, _ = io.WriteString(w, op.response)
-						}
-					}))
-					t.Cleanup(srv.Close)
-					c := &StoreClientWithSandboxFallback{
-						productionCli: &stubClient{}, // Any production call panics.
-						sandboxCli:    NewStoreClient(&StoreConfig{KeyContent: testPrivateKeyPEM(t), HostDebug: srv.URL, Sandbox: true}),
-					}
-					got, err := op.call(t.Context(), c)
-					if status == 200 && (err != nil || !reflect.DeepEqual(got, op.want)) {
-						t.Errorf("response = %+v, error = %v", got, err)
-					}
-					if status != 200 && err == nil {
-						t.Error("expected Sandbox error")
-					}
-					if calls != 1 {
-						t.Errorf("Sandbox calls = %d, want 1", calls)
-					}
-				})
+func TestFallbackSeatEndpoints(t *testing.T) {
+	newClient := func(t *testing.T, status int, body string, wantCalls int32) *StoreClient {
+		t.Helper()
+		var calls atomic.Int32
+		srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+			calls.Add(1)
+			w.WriteHeader(status)
+			_, _ = io.WriteString(w, body)
+		}))
+		t.Cleanup(func() {
+			srv.Close()
+			if got := calls.Load(); got != wantCalls {
+				t.Errorf("server returning %d got %d requests, want %d", status, got, wantCalls)
 			}
 		})
+		return NewStoreClient(&StoreConfig{KeyContent: testPrivateKeyPEM(t), HostDebug: srv.URL})
+	}
+	for _, op := range seatOperations() {
+		for _, tc := range []struct {
+			status    int
+			body      string
+			retryRead bool
+		}{
+			{200, op.response, false},
+			{401, "", true},
+			{404, `{"errorCode":4040005}`, true},
+			{404, `{"errorCode":4040010}`, true},
+			{404, `{"errorCode":4040025}`, false},
+			{403, `{"errorCode":4030039}`, false},
+		} {
+			t.Run(op.name+"/"+http.StatusText(tc.status), func(t *testing.T) {
+				var sandboxCalls int32
+				if op.method == "GET" && tc.retryRead {
+					sandboxCalls = 1
+				}
+				client := &StoreClientWithSandboxFallback{
+					productionCli: newClient(t, tc.status, tc.body, 1),
+					sandboxCli:    newClient(t, 200, op.response, sandboxCalls),
+				}
+				got, err := op.call(t.Context(), client)
+				if tc.status == 200 || sandboxCalls == 1 {
+					if err != nil || !reflect.DeepEqual(got, op.want) {
+						t.Errorf("response = %+v, error = %v", got, err)
+					}
+				} else if err == nil {
+					t.Error("expected production error")
+				}
+			})
+		}
 	}
 }

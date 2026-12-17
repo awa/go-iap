@@ -161,11 +161,23 @@ type RenewalCommitmentInfo struct {
 	CommitmentRenewalPrice           int64           `json:"commitmentRenewalPrice"`
 }
 
+// Subscription bundle reasons introduced in App Store Server API 1.26.
+const (
+	RevocationReasonBundleUpgrade = int32(appstore.RevocationReasonBundleUpgrade)
+	ExpirationIntentUnbundled     = int32(appstore.ExpirationIntentUnbundled)
+)
+
 // Verify that JWSRenewalInfoDecodedPayload implements jwt.Claims
 var _ jwt.Claims = JWSRenewalInfoDecodedPayload{}
 
 // JWSRenewalInfoDecodedPayload https://developer.apple.com/documentation/appstoreserverapi/jwsrenewalinfodecodedpayload
 type JWSRenewalInfoDecodedPayload struct {
+	BundleTransactionId               string `json:"bundleTransactionId,omitempty"`
+	BundleOriginalTransactionId       string `json:"bundleOriginalTransactionId,omitempty"`
+	BundleProductId                   string `json:"bundleProductId,omitempty"`
+	BundleSubscriptionGroupIdentifier string `json:"bundleSubscriptionGroupIdentifier,omitempty"`
+	WillUnbundle                      *bool  `json:"willUnbundle,omitempty"` // The product renews outside the bundle at the next renewal.
+
 	AppAccountToken             string                      `json:"appAccountToken,omitempty"`
 	AppTransactionId            string                      `json:"appTransactionId,omitempty"`
 	AutoRenewProductId          string                      `json:"autoRenewProductId"`
@@ -351,6 +363,12 @@ var _ jwt.Claims = JWSTransaction{}
 
 // JWSTransaction https://developer.apple.com/documentation/appstoreserverapi/jwstransaction
 type JWSTransaction struct {
+	BundleTransactionId               string `json:"bundleTransactionId,omitempty"`
+	BundleOriginalTransactionId       string `json:"bundleOriginalTransactionId,omitempty"`
+	BundleProductId                   string `json:"bundleProductId,omitempty"`
+	BundleSubscriptionGroupIdentifier string `json:"bundleSubscriptionGroupIdentifier,omitempty"`
+	PreviousOriginalTransactionId     string `json:"previousOriginalTransactionId,omitempty"` // Identifies the replaced subscription, including transitions into or out of a bundle.
+
 	AppTransactionId            string                          `json:"appTransactionId,omitempty"`
 	TransactionID               string                          `json:"transactionId,omitempty"`
 	OriginalTransactionId       string                          `json:"originalTransactionId,omitempty"`
