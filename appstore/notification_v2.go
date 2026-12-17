@@ -68,6 +68,7 @@ const (
 	BillingError
 	NoPriceChangeConsent
 	ProductUnavailable
+	ExpirationIntentUnbundled ExpirationIntent = 6
 )
 
 type OfferType int
@@ -90,6 +91,7 @@ type RevocationReason int
 const (
 	OtherReason RevocationReason = iota
 	AppIssue
+	RevocationReasonBundleUpgrade RevocationReason = 2
 )
 
 type IAPType string
@@ -200,6 +202,12 @@ type (
 	// JWSRenewalInfoDecodedPayload contains the decoded renewal information
 	// https://developer.apple.com/documentation/appstoreservernotifications/jwsrenewalinfodecodedpayload
 	JWSRenewalInfoDecodedPayload struct {
+		BundleTransactionId               string `json:"bundleTransactionId,omitempty"`
+		BundleOriginalTransactionId       string `json:"bundleOriginalTransactionId,omitempty"`
+		BundleProductId                   string `json:"bundleProductId,omitempty"`
+		BundleSubscriptionGroupIdentifier string `json:"bundleSubscriptionGroupIdentifier,omitempty"`
+		WillUnbundle                      *bool  `json:"willUnbundle,omitempty"` // The product renews outside the bundle at the next renewal.
+
 		AutoRenewProductId          string              `json:"autoRenewProductId"`
 		AutoRenewStatus             AutoRenewStatus     `json:"autoRenewStatus"`
 		Currency                    string              `json:"currency"`
@@ -222,6 +230,12 @@ type (
 	// JWSTransactionDecodedPayload contains the decoded transaction information
 	// https://developer.apple.com/documentation/appstoreservernotifications/jwstransactiondecodedpayload
 	JWSTransactionDecodedPayload struct {
+		BundleTransactionId               string `json:"bundleTransactionId,omitempty"`
+		BundleOriginalTransactionId       string `json:"bundleOriginalTransactionId,omitempty"`
+		BundleProductId                   string `json:"bundleProductId,omitempty"`
+		BundleSubscriptionGroupIdentifier string `json:"bundleSubscriptionGroupIdentifier,omitempty"`
+		PreviousOriginalTransactionId     string `json:"previousOriginalTransactionId,omitempty"` // Identifies the replaced subscription, including transitions into or out of a bundle.
+
 		AppAccountToken             string            `json:"appAccountToken"`
 		BundleId                    string            `json:"bundleId"`
 		Currency                    string            `json:"currency,omitempty"`

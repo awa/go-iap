@@ -240,6 +240,7 @@ func TestSandboxFallbackDelegatesOtherMethods(t *testing.T) {
 }
 
 type delegatingStub struct {
+	SeatManager
 	StoreAPIClient
 	calls *[]string
 }

@@ -23,12 +23,14 @@ func NewStoreClientWithSandboxFallback(config *StoreConfig) *StoreClientWithSand
 	}
 }
 
+type storeClientWithSeats interface {
+	StoreAPIClient
+	SeatManager
+}
+
 type StoreClientWithSandboxFallback struct {
-	productionCli StoreAPIClient
-	sandboxCli    interface {
-		StoreAPIClient
-		SeatManager
-	}
+	productionCli storeClientWithSeats
+	sandboxCli    storeClientWithSeats
 }
 
 // hasFallback reports whether Sandbox may answer a production failure: the
@@ -119,23 +121,29 @@ func (c *StoreClientWithSandboxFallback) GetCustomerGroups(ctx context.Context, 
 	return rsp, fmt.Errorf("production: %v; sandbox: %w", productionErr, err)
 }
 
-// Seat management is currently Sandbox-only. Route directly to Sandbox;
-// no request is repeated in another environment, including mutations.
-
+// GetSeatInfo uses the original transaction ID error specific to seat lookups.
 func (c *StoreClientWithSandboxFallback) GetSeatInfo(ctx context.Context, originalTransactionId string) (*GetSeatInfoResponse, error) {
-	return c.sandboxCli.GetSeatInfo(ctx, originalTransactionId)
+	rsp, productionErr := c.productionCli.GetSeatInfo(ctx, originalTransactionId)
+	if !errors.Is(productionErr, OriginalTransactionIdNotFoundError) && !c.hasFallback(productionErr) {
+		return rsp, productionErr
+	}
+	rsp, err := c.sandboxCli.GetSeatInfo(ctx, originalTransactionId)
+	if err != nil {
+		return nil, fmt.Errorf("production: %v; sandbox: %w", productionErr, err)
+	}
+	return rsp, nil
 }
 
 func (c *StoreClientWithSandboxFallback) ClaimSeat(ctx context.Context, originalTransactionId string, body ClaimSeatRequest) (*ClaimSeatResponse, error) {
-	return c.sandboxCli.ClaimSeat(ctx, originalTransactionId, body)
+	return c.productionCli.ClaimSeat(ctx, originalTransactionId, body)
 }
 
 func (c *StoreClientWithSandboxFallback) UnclaimSeat(ctx context.Context, originalTransactionId, seatClaimId string) (int, error) {
-	return c.sandboxCli.UnclaimSeat(ctx, originalTransactionId, seatClaimId)
+	return c.productionCli.UnclaimSeat(ctx, originalTransactionId, seatClaimId)
 }
 
 func (c *StoreClientWithSandboxFallback) AssociateSeat(ctx context.Context, originalTransactionId, seatClaimId string, body AssociateSeatRequest) (int, error) {
-	return c.sandboxCli.AssociateSeat(ctx, originalTransactionId, seatClaimId, body)
+	return c.productionCli.AssociateSeat(ctx, originalTransactionId, seatClaimId, body)
 }
 
 // The remaining methods go to production only. Writes are not repeated elsewhere,

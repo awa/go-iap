@@ -14,7 +14,6 @@ import (
 )
 
 // GetSeatInfo returns seat counts and active claim UUIDs for a subscription.
-// This endpoint is currently Sandbox-only; configure StoreConfig.Sandbox accordingly.
 // https://developer.apple.com/documentation/appstoreserverapi/get-seat-info
 func (a *StoreClient) GetSeatInfo(ctx context.Context, originalTransactionId string) (*GetSeatInfoResponse, error) {
 	if originalTransactionId == "" {
@@ -40,7 +39,6 @@ func (a *StoreClient) GetSeatInfo(ctx context.Context, originalTransactionId str
 
 // ClaimSeat claims a seat, optionally associating it with a customer's app transaction.
 // Save and reuse body.RequestIdentifier when retrying to avoid claiming another seat.
-// This endpoint is currently Sandbox-only; configure StoreConfig.Sandbox accordingly.
 // https://developer.apple.com/documentation/appstoreserverapi/claim-seat
 func (a *StoreClient) ClaimSeat(ctx context.Context, originalTransactionId string, body ClaimSeatRequest) (*ClaimSeatResponse, error) {
 	if originalTransactionId == "" {
@@ -72,7 +70,6 @@ func (a *StoreClient) ClaimSeat(ctx context.Context, originalTransactionId strin
 }
 
 // UnclaimSeat releases a seat claim. The caller must revoke access in its own system.
-// This endpoint is currently Sandbox-only; configure StoreConfig.Sandbox accordingly.
 // https://developer.apple.com/documentation/appstoreserverapi/unclaim-seat
 func (a *StoreClient) UnclaimSeat(ctx context.Context, originalTransactionId, seatClaimId string) (int, error) {
 	if originalTransactionId == "" {
@@ -94,7 +91,6 @@ func (a *StoreClient) UnclaimSeat(ctx context.Context, originalTransactionId, se
 }
 
 // AssociateSeat associates a customer with an existing seat claim; it doesn't grant access.
-// This endpoint is currently Sandbox-only; configure StoreConfig.Sandbox accordingly.
 // https://developer.apple.com/documentation/appstoreserverapi/associate-seat
 func (a *StoreClient) AssociateSeat(ctx context.Context, originalTransactionId, seatClaimId string, body AssociateSeatRequest) (int, error) {
 	if originalTransactionId == "" {
