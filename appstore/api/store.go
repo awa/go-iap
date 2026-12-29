@@ -9,6 +9,7 @@ import (
 	"encoding/json"
 	"fmt"
 	"io"
+	"maps"
 	"net/http"
 	"net/url"
 	"strconv"
@@ -229,14 +230,15 @@ func (a *StoreClient) GetTransactionHistory(ctx context.Context, transactionId s
 	URL := a.host + PathTransactionHistory
 	URL = strings.Replace(URL, "{transactionId}", transactionId, -1)
 
-	if query == nil {
-		query = &url.Values{}
+	params := url.Values{}
+	if query != nil && *query != nil {
+		params = maps.Clone(*query)
 	}
 
 	for {
 		rsp := HistoryResponse{}
 
-		statusCode, body, errOmit := a.Do(ctx, http.MethodGet, URL+"?"+query.Encode(), nil)
+		statusCode, body, errOmit := a.Do(ctx, http.MethodGet, URL+"?"+params.Encode(), nil)
 		if errOmit != nil {
 			return nil, errOmit
 		}
@@ -256,7 +258,7 @@ func (a *StoreClient) GetTransactionHistory(ctx context.Context, transactionId s
 		}
 
 		if rsp.HasMore && rsp.Revision != "" {
-			query.Set("revision", rsp.Revision)
+			params.Set("revision", rsp.Revision)
 		}
 
 		time.Sleep(10 * time.Millisecond)
